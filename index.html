@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVillage | Incident Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .dark { background-color: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); }
+        .modal-bg { background: rgba(0,0,0,0.8); }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100 min-h-screen">
+
+    <div id="loginOverlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 dark:border-slate-700">
+            <div class="flex flex-col items-center mb-6">
+                <div class="p-3 bg-blue-600 rounded-lg mb-4 text-white">
+                    <i data-lucide="shield-check" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-2xl font-bold">Village Secure Access</h2>
+                <p class="text-slate-500 text-sm">Authorized Personnel Only</p>
+            </div>
+            <div class="space-y-4">
+                <input type="password" id="loginPass" placeholder="Enter Security Key (Default: 1234)" 
+                    class="w-full px-4 py-3 rounded-lg border dark:bg-slate-700 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none">
+                <button onclick="handleLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition">
+                    Unlock Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="appContent" class="hidden flex h-screen overflow-hidden">
+        
+        <aside class="w-20 md:w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col">
+            <div class="p-6 flex items-center gap-3">
+                <div class="bg-blue-600 p-2 rounded-lg text-white">
+                    <i data-lucide="component" class="w-6 h-6"></i>
+                </div>
+                <span class="font-bold text-xl hidden md:block">SecureVillage</span>
+            </div>
+            
+            <nav class="flex-1 px-4 space-y-2 mt-4">
+                <button onclick="switchView('dashboard')" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition group text-blue-600 bg-blue-50 dark:bg-slate-700">
+                    <i data-lucide="layout-dashboard"></i> <span class="hidden md:block font-medium">Dashboard</span>
+                </button>
+                <button onclick="switchView('gallery')" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition group">
+                    <i data-lucide="image"></i> <span class="hidden md:block font-medium">Photo Gallery</span>
+                </button>
+                <button onclick="switchView('videos')" class="nav-link w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition group">
+                    <i data-lucide="video"></i> <span class="hidden md:block font-medium">Video Archive</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-200 dark:border-slate-700">
+                <button onclick="toggleDarkMode()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <i data-lucide="moon" class="dark:hidden"></i>
+                    <i data-lucide="sun" class="hidden dark:block"></i>
+                    <span class="hidden md:block">Theme</span>
+                </button>
+                <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition mt-2">
+                    <i data-lucide="log-out"></i> <span class="hidden md:block">Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 hide-scroll">
+            
+            <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                <div>
+                    <h1 id="viewTitle" class="text-3xl font-bold">Incident Dashboard</h1>
+                    <p class="text-slate-500">Real-time community monitoring system</p>
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="filterIncidents()" placeholder="Search incidents..." 
+                            class="pl-10 pr-4 py-2 rounded-lg border dark:bg-slate-800 dark:border-slate-700 w-full focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <button onclick="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="plus" class="w-4 h-4"></i> New Report
+                    </button>
+                </div>
+            </header>
+
+            <section id="view-dashboard" class="view-section">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-slate-500 text-sm">Total Reports</p>
+                        <h3 id="statTotal" class="text-2xl font-bold mt-1">0</h3>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-slate-500 text-sm text-amber-500">Infrastructure</p>
+                        <h3 id="statRoad" class="text-2xl font-bold mt-1">0</h3>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-slate-500 text-sm text-red-500">Safety</p>
+                        <h3 id="statSafety" class="text-2xl font-bold mt-1">0</h3>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-slate-500 text-sm text-emerald-500">Environmental</p>
+                        <h3 id="statEnv" class="text-2xl font-bold mt-1">0</h3>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
+                        <h2 class="font-bold text-lg">Recent Activities</h2>
+                        <select id="filterCategory" onchange="filterIncidents()" class="bg-slate-50 dark:bg-slate-700 border-none rounded-lg px-3 py-1 text-sm">
+                            <option value="all">All Categories</option>
+                            <option value="Infrastructure">Infrastructure</option>
+                            <option value="Safety">Safety</option>
+                            <option value="Environment">Environment</option>
+                            <option value="Utilities">Utilities</option>
+                        </select>
+                    </div>
+                    <div id="incidentList" class="divide-y divide-slate-100 dark:divide-slate-700">
+                        </div>
+                </div>
+            </section>
+
+            <section id="view-gallery" class="view-section hidden">
+                <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    </div>
+            </section>
+
+            <section id="view-videos" class="view-section hidden">
+                <div id="videoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="reportModal" class="fixed inset-0 z-[150] hidden items-center justify-center p-4 modal-bg">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Report New Incident</h3>
+                <button onclick="closeModal()" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="incidentForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Title</label>
+                    <input type="text" id="formTitle" required class="w-full px-4 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Category</label>
+                        <select id="formCategory" class="w-full px-4 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600 outline-none">
+                            <option>Infrastructure</option>
+                            <option>Safety</option>
+                            <option>Environment</option>
+                            <option>Utilities</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Media Type</label>
+                        <select id="formType" onchange="toggleMediaInput()" class="w-full px-4 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600 outline-none">
+                            <option value="image">Photo</option>
+                            <option value="video">Video</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Upload File</label>
+                    <input type="file" id="formFile" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Description</label>
+                    <textarea id="formDesc" rows="3" required class="w-full px-4 py-2 rounded-lg border dark:bg-slate-700 dark:border-slate-600 outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-lg shadow-blue-500/30">
+                    Submit Official Report
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="previewModal" class="fixed inset-0 z-[200] hidden items-center justify-center p-4 modal-bg" onclick="closePreview()">
+        <div class="max-w-4xl w-full h-full flex flex-col items-center justify-center" onclick="event.stopPropagation()">
+            <img id="previewImg" class="max-h-[80vh] rounded-lg shadow-2xl hidden">
+            <video id="previewVid" controls class="max-h-[80vh] w-full rounded-lg shadow-2xl hidden"></video>
+            <div id="previewInfo" class="mt-4 text-center text-white">
+                <h4 id="previewTitle" class="text-2xl font-bold"></h4>
+                <p id="previewDate" class="text-slate-400"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA STATE ---
+        let incidents = JSON.parse(localStorage.getItem('village_incidents')) || [];
+        const DEFAULT_PASS = "1234";
+
+        // --- AUTH LOGIC ---
+        function handleLogin() {
+            const pass = document.getElementById('loginPass').value;
+            if (pass === DEFAULT_PASS) {
+                document.getElementById('loginOverlay').classList.add('hidden');
+                document.getElementById('appContent').classList.remove('hidden');
+                initApp();
+            } else {
+                alert("Invalid Access Code");
+            }
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        // --- CORE UI LOGIC ---
+        function initApp() {
+            lucide.createIcons();
+            renderIncidents();
+            updateStats();
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function switchView(view) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            
+            // Update Title
+            const titles = { dashboard: 'Incident Dashboard', gallery: 'Photo Gallery', videos: 'Video Archive' };
+            document.getElementById('viewTitle').innerText = titles[view];
+
+            // Update Nav UI
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('text-blue-600', 'bg-blue-50', 'dark:bg-slate-700');
+            });
+            event.currentTarget.classList.add('text-blue-600', 'bg-blue-50', 'dark:bg-slate-700');
+            
+            renderIncidents();
+        }
+
+        function toggleMediaInput() {
+            const type = document.getElementById('formType').value;
+            document.getElementById('formFile').accept = type === 'image' ? "image/*" : "video/*";
+        }
+
+        // --- DATA MANAGEMENT ---
+        function openModal() { document.getElementById('reportModal').classList.remove('hidden'); document.getElementById('reportModal').classList.add('flex'); }
+        function closeModal() { document.getElementById('reportModal').classList.add('hidden'); }
+
+        document.getElementById('incidentForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const file = document.getElementById('formFile').files[0];
+            let mediaData = "";
+
+            if (file) {
+                mediaData = await toBase64(file);
+            }
+
+            const newIncident = {
+                id: Date.now(),
+                title: document.getElementById('formTitle').value,
+                category: document.getElementById('formCategory').value,
+                type: document.getElementById('formType').value,
+                desc: document.getElementById('formDesc').value,
+                date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                media: mediaData
+            };
+
+            incidents.unshift(newIncident);
+            localStorage.setItem('village_incidents', JSON.stringify(incidents));
+            
+            document.getElementById('incidentForm').reset();
+            closeModal();
+            renderIncidents();
+            updateStats();
+        };
+
+        const toBase64 = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+
+        function deleteIncident(id) {
+            if(confirm("Confirm deletion of this record?")) {
+                incidents = incidents.filter(i => i.id !== id);
+                localStorage.setItem('village_incidents', JSON.stringify(incidents));
+                renderIncidents();
+                updateStats();
+            }
+        }
+
+        // --- RENDERING ---
+        function renderIncidents() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('filterCategory').value;
+            
+            const filtered = incidents.filter(i => {
+                const matchesSearch = i.title.toLowerCase().includes(searchTerm);
+                const matchesCat = categoryFilter === 'all' || i.category === categoryFilter;
+                return matchesSearch && matchesCat;
+            });
+
+            // Dashboard List
+            const list = document.getElementById('incidentList');
+            list.innerHTML = filtered.length ? '' : '<p class="p-10 text-center text-slate-400">No records found</p>';
+            
+            filtered.forEach(inc => {
+                list.innerHTML += `
+                    <div class="p-6 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 overflow-hidden flex items-center justify-center">
+                                ${inc.media ? `<img src="${inc.media}" class="w-full h-full object-cover">` : `<i data-lucide="file-text" class="text-slate-400"></i>`}
+                            </div>
+                            <div>
+                                <h4 class="font-semibold">${inc.title}</h4>
+                                <div class="flex gap-2 text-xs mt-1">
+                                    <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">${inc.category}</span>
+                                    <span class="text-slate-400">${inc.date}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="previewItem(${inc.id})" class="p-2 hover:bg-white dark:hover:bg-slate-600 rounded-lg shadow-sm border border-slate-200 dark:border-slate-600 transition">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteIncident(${inc.id})" class="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 rounded-lg transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Gallery Grid
+            const photoGrid = document.getElementById('photoGrid');
+            photoGrid.innerHTML = '';
+            incidents.filter(i => i.type === 'image').forEach(inc => {
+                photoGrid.innerHTML += `
+                    <div class="group relative bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-md border border-slate-100 dark:border-slate-700 cursor-pointer" onclick="previewItem(${inc.id})">
+                        <div class="aspect-square overflow-hidden">
+                            <img src="${inc.media}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        </div>
+                        <div class="p-4">
+                            <p class="text-xs text-blue-600 font-bold mb-1 uppercase tracking-wider">${inc.category}</p>
+                            <h4 class="font-bold truncate">${inc.title}</h4>
+                            <p class="text-xs text-slate-400 mt-1">${inc.date}</p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Video Grid
+            const videoGrid = document.getElementById('videoGrid');
+            videoGrid.innerHTML = '';
+            incidents.filter(i => i.type === 'video').forEach(inc => {
+                videoGrid.innerHTML += `
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl overflow-hidden shadow-md border border-slate-100 dark:border-slate-700">
+                        <div class="aspect-video bg-black relative flex items-center justify-center">
+                            <video src="${inc.media}" class="w-full h-full object-cover opacity-60"></video>
+                            <button onclick="previewItem(${inc.id})" class="absolute bg-white/20 backdrop-blur-md p-4 rounded-full text-white hover:scale-110 transition">
+                                <i data-lucide="play-circle" class="w-10 h-10"></i>
+                            </button>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-lg">${inc.title}</h4>
+                                    <p class="text-sm text-slate-500 mt-1">${inc.desc}</p>
+                                </div>
+                                <span class="text-xs text-slate-400 whitespace-nowrap">${inc.date}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            lucide.createIcons();
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').innerText = incidents.length;
+            document.getElementById('statRoad').innerText = incidents.filter(i => i.category === 'Infrastructure').length;
+            document.getElementById('statSafety').innerText = incidents.filter(i => i.category === 'Safety').length;
+            document.getElementById('statEnv').innerText = incidents.filter(i => i.category === 'Environment').length;
+        }
+
+        function filterIncidents() {
+            renderIncidents();
+        }
+
+        // --- PREVIEW MODAL ---
+        function previewItem(id) {
+            const item = incidents.find(i => i.id === id);
+            const img = document.getElementById('previewImg');
+            const vid = document.getElementById('previewVid');
+            
+            img.classList.add('hidden');
+            vid.classList.add('hidden');
+
+            if(item.type === 'image') {
+                img.src = item.media;
+                img.classList.remove('hidden');
+            } else {
+                vid.src = item.media;
+                vid.classList.remove('hidden');
+                vid.play();
+            }
+
+            document.getElementById('previewTitle').innerText = item.title;
+            document.getElementById('previewDate').innerText = `${item.category} • ${item.date}`;
+            document.getElementById('previewModal').classList.remove('hidden');
+            document.getElementById('previewModal').classList.add('flex');
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.add('hidden');
+            document.getElementById('previewVid').pause();
+        }
+    </script>
+</body>
+</html>
